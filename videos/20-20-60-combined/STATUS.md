@@ -12,3 +12,8 @@ Current stage: 4/8 · Storyboard approval (waiting for user)     Review page: ht
 | 6 Checks | not started | | |
 | 7 Render | not started | | |
 | 8 Deliver | not started | | |
+
+## 2026-12-14 · Storyboard v3 (all 33 animation-audit faults fixed)
+- Stage 4 again: approval page republished (version 1797277661-e90f), same link.
+- Checks: timing 7/7 on cue; still_audit longest still 0.5 s (was 2 spans >1.5 s); smooth 0 jumps / 3,110 frames; frame_audit only 1-2 frame scale pop-ins, no overlaps.
+- Waiting for: per-board review, and the clean voiceover Sequence_02 (fallback: TEST VIDEO audio).

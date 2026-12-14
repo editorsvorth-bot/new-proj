@@ -421,9 +421,9 @@ function initStairs() { STEPS = [
   { x: 280, w: 170, h: 80, n: '1', col: PAL.ink },
   { x: 450, w: 170, h: 150, n: '2', col: rgba(PAL.ink, .86) },
   { x: 620, w: 170, h: 220, n: '3', col: rgba(PAL.ink, .72) },
-  { x: 790, w: 380, h: 90, n: '3.5', col: PAL.red, pit: true },
-  { x: 1170, w: 300, h: 290, n: '4', col: rgba(PAL.ink, .58) },
-  { x: 1470, w: 170, h: 360, n: '5', col: PAL.gray },
+  { x: 790, w: 340, h: 70, n: '3.5', col: PAL.red, pit: true },
+  { x: 1130, w: 350, h: 290, n: '4', col: rgba(PAL.ink, .58) },
+  { x: 1480, w: 480, h: 360, n: '5', col: PAL.gray },
 ];
 PIT = STEPS[3]; ST3 = STEPS[2]; ST4 = STEPS[4];
 BR0 = [ST3.x + ST3.w, GY - ST3.h]; BR1 = [ST4.x, GY - ST4.h]; }        // the bridge spans layer 3 -> layer 4
@@ -432,7 +432,7 @@ const bridgeY = x => lerp(BR0[1], BR1[1], clamp((x - BR0[0]) / (BR1[0] - BR0[0])
 function stairs(g, grow = 1, o = {}) {
   STEPS.forEach((s, i) => {
     const q = E.out(prog(grow, i * .1, i * .1 + .5)); if (q <= 0) return;
-    const h = s.h * q, top = GY - h;
+    const h = (s.pit && o.pitH != null ? o.pitH : s.h) * q, top = GY - h;
     fillPoly(g, rrectPoly(s.x + 3, top, s.w - 6, h + 2, 10), s.col);
     if (o.over && o.over[i] > 0) fadeAlpha(g, o.over[i], () => fillPoly(g, rrectPoly(s.x + 3, top, s.w - 6, h + 2, 10), PAL.red));
     if ((o.dim ?? 1) > 0 && q > .9) { g.save(); g.globalAlpha *= (o.dim ?? 1) * prog(q, .9, 1); g.font = font('head', s.pit ? 34 : 44); g.fillStyle = PAL.cream;
@@ -492,6 +492,74 @@ function desireMeter(g, cx, cy, r, p, v) {
   });
 }
 
+
+/* ---- motion helpers (animation-audit fixes, 2026-12-14): real steps with knee bend + settle, living holds,
+   colour cross-fades, 2D turns, jumps with anticipation and landing ---- */
+const CROUCH = { lean: 12, head: 8, af: [-35, -10], ab: [-45, -20], lf: [62, -28], lb: [38, -52] };
+const WIND = { lean: -6, head: -6, af: [-70, -120], ab: [20, 10], lf: [10, 4], lb: [-14, -6] };
+const PULL = { lean: -16, head: 10, af: [58, 40], ab: [48, 30], lf: [26, -4], lb: [-18, -6] };
+const STEPUP = { lean: 6, head: -4, af: [30, 50], ab: [-30, -10], lf: [78, -40], lb: [-8, -2] };
+const HOLDOUT = { lean: 4, head: 6, af: [62, 82], ab: [-10, -4], lf: [4, 2], lb: [-4, -2] };   // holds something out at waist/chest height, away from the face
+const ONEUP = { lean: -2, head: -8, af: [160, 172], ab: [-14, -6], lf: [8, 2], lb: [-8, -2] };
+const RECOIL = { lean: -9, head: -12, af: [85, 175], ab: [-20, -10], lf: [10, 4], lb: [-14, -6] };
+/** walker with a per-figure phase offset, knee bend in the passing position, a bigger bob and a settle after each stop. */
+function walker2(kf, t, s = 1, rest = POSES.stand, face = 1, off = 0) {
+  const x = tween(kf, t), dx = tween(kf, t + .06) - tween(kf, t - .06), amp = clamp(Math.abs(dx) / (6 * s));
+  const facing = Math.abs(dx) > .3 ? Math.sign(dx) : face;
+  let pose = rest;
+  if (amp > .02) { const ph = x / (52 * s) + off, w = walkPose(ph, amp), k = 18 * amp;
+    w.lf = [w.lf[0], w.lf[1] - k * Math.max(0, Math.sin(ph))]; w.lb = [w.lb[0], w.lb[1] - k * Math.max(0, -Math.sin(ph))];
+    w.bob = (w.bob || 0) * 1.6; pose = mix(w, rest, 1 - amp); }
+  for (let k = 1; k < kf.length; k++) if (kf[k][1] !== kf[k - 1][1]) {
+    const q = prog(t, kf[k][0], kf[k][0] + .45);
+    if (q > 0 && q < 1) { const b = Math.sin(Math.PI * q) * (1 - q);
+      pose = Object.assign({}, pose, { lean: (pose.lean || 0) + 10 * b, bob: (pose.bob || 0) - 9 * b, head: (pose.head || 0) + 7 * b }); } }
+  return { x, facing, pose };
+}
+/** a living hold: head, breath (lean + bob) and arm drift, each figure at its own rhythm. */
+function life(pose, t, k = 0) {
+  const f = 1 + (k % 5) * .13, p = k * 1.37;
+  return Object.assign({}, pose, {
+    head: (pose.head || 0) + Math.sin(t * 1.7 * f + p) * 3 + Math.sin(t * .6 + p * 2) * 2,
+    lean: (pose.lean || 0) + Math.sin(t * 1.1 * f + p) * 1.3,
+    af: pose.af && [pose.af[0] + Math.sin(t * .9 * f + p) * 3, pose.af[1] + Math.sin(t * 1.3 * f + p) * 4],
+    ab: pose.ab && [pose.ab[0] + Math.sin(t * .8 * f + p + 1) * 3, pose.ab[1] + Math.sin(t * 1.2 * f + p + 1) * 4],
+    bob: (pose.bob || 0) + (Math.sin(t * 1.1 * f + p) * .5 + .5) * 1.5 });
+}
+/** colour change as a cross-fade: the ink figure, then the coloured one (with its accessories) fading in on top. */
+function xfadeFig(g, draw, F, k, col = PAL.red) {
+  if (k >= 1) return draw(g, Object.assign({}, F, { color: col }));
+  const r0 = draw(g, Object.assign({}, F, { color: F.color0 || PAL.ink, wear: null, leaf: 0 }));
+  if (k <= 0) return r0;
+  return draw(g, Object.assign({}, F, { color: col, alpha: (F.alpha ?? 1) * E.inOut(k) }));
+}
+/** 2D turn: the figure narrows to an edge, flips, and widens again (instead of a one-frame mirror flip). */
+function turnAt(t, times, dur = .28) { let flips = 0, sx = 1;
+  for (const tf of times) { const q = prog(t, tf - dur / 2, tf + dur / 2); if (q >= .5) flips++; if (q > 0 && q < 1) sx = Math.abs(Math.cos(Math.PI * q)); }
+  return { sx: Math.max(.3, sx), flips }; }
+function withTurn(g, x, sx, fn) {
+  if (sx >= .999) return fn();
+  g.save(); g.translate(x, 0); g.scale(sx, 1); g.translate(-x, 0); const r = fn(); g.restore();
+  if (r) { const f = v => [x + (v[0] - x) * sx, v[1]]; r.head = f(r.head); r.handF = f(r.handF); r.hip = f(r.hip); }
+  return r;
+}
+/** a jump: crouch (anticipation) -> airborne arc with a stretch -> landing crouch. */
+function jumpAt(t, ta, air = .5, h = 80) {
+  const c1 = Math.sin(Math.PI / 2 * prog(t, ta - .22, ta)) * (1 - prog(t, ta, ta + .07)), a = prog(t, ta, ta + air);
+  const c2 = Math.sin(Math.PI * prog(t, ta + air, ta + air + .26));
+  return { dy: a > 0 && a < 1 ? h * 4 * a * (1 - a) : 0, crouch: Math.max(c1, c2), stretch: a > 0 && a < 1 ? Math.sin(Math.PI * a) : 0, a };
+}
+function applyJump(pose, j, up = POSES.cheer) { return poseMix(poseMix(pose, CROUCH, .85 * j.crouch), up, .8 * j.stretch); }
+/** restless on-the-spot pacing with real steps (legs follow the distance), a 2D turn at each end, arms shrug/think. */
+function pace2(x0, t, i, on, s) {
+  const sp = 1.15 + (i % 3) * .17, ph = t * sp + i * 1.7, A = 18 * on, x = x0 + Math.sin(ph) * A;
+  const v = Math.cos(ph) * A * sp, amp = clamp(Math.abs(v) * .12 / (6 * s)) * on, facing = Math.cos(ph) >= 0 ? 1 : -1;
+  const alt = .5 + .5 * Math.sin(t * (1 + i * .07) + i * 2.3), upper = poseMix(POSES.shrug, POSES.think, alt);
+  const w = walkPose(x / (52 * s), amp);
+  const pose = poseMix(POSES.stand, Object.assign({}, w, { af: upper.af, ab: upper.ab, head: upper.head }), on);
+  return { x, facing, pose, sx: on > .05 ? Math.max(.12, clamp(Math.abs(Math.cos(ph)) / .3)) : 1 };
+}
+
 function buildScenes() {
   const W = CONFIG.width, H = CONFIG.height;
   initStairs();
@@ -502,23 +570,23 @@ function buildScenes() {
       camera: t => tween([[0, { x: 0, y: 30, z: 1.06 }], [2.2, { x: 0, y: 0, z: 1 }], [wordAt(3, '20 percentage'), { x: -70, y: 20, z: 1.05 }], [wordAt(3, 'Never Buy') + .4, { x: -540, y: 80, z: 1.3 }]], t),
       draw(g, t, T, c) {
         NOW = t; dotGrid(g, c);
-        const W20 = wordAt(3, '20 percentage'), WNB = wordAt(3, 'Never Buy'), red0 = prog(t, WNB, WNB + .5);
+        const W20 = wordAt(3, '20 percentage'), WNB = wordAt(3, 'Never Buy'), red0 = prog(t, WNB, WNB + .8);
         world(g, c, () => {
           groundLine(g, GY, prog(t, 0, .8));
-          const col = [red0 > .5 ? PAL.red : PAL.ink, rgba(PAL.ink, 1 - .55 * red0), rgba(PAL.ink, 1 - .55 * red0)];
-          const nA = prog(t, cue(2) + 1.0, cue(2) + 1.6), nOut = 1 - prog(t, W20 + .1, W20 + .5);
-          spineBar(g, prog(t, cue(2), cue(2) + 1.2), col, [nA, nA * nOut, nA * nOut], [prog(t, WNB, WNB + .6), 0, 0], { crack: prog(t, cue(2) + .7, cue(2) + 1.3) });
+          const col = [PAL.ink, rgba(PAL.ink, 1 - .55 * red0), rgba(PAL.ink, 1 - .55 * red0)];
+          const nA = prog(t, cue(2) + 1.0, cue(2) + 1.6), nOut = 1 - prog(t, W20 + .1, W20 + .5), bp = prog(t, cue(2), cue(2) + 1.2), bc = { crack: prog(t, cue(2) + .7, cue(2) + 1.3) };
+          spineBar(g, bp, col, [nA, nA * nOut, nA * nOut], [prog(t, WNB, WNB + .6), 0, 0], bc);
+          if (red0 > 0) fadeAlpha(g, E.inOut(red0), () => spineBar(g, bp, [PAL.red, 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'], [nA, 0, 0], [0, 0, 0], bc));   // 0.8 s cross-fade to red
           for (let i = 0; i < 10; i++) {
             const x = SLOT(i), grp = i < 2 ? 0 : i < 4 ? 1 : 2;
             // nobody's kind is shown before it is spoken: all ten walk in alike; the Never Buy pair is revealed on "Never Buy"
-            const kf = [[.15 + i * .08, x - 1300], [1.9 + i * .05, x, E.out]];
+            const v = 820, st = 2.0 + (9 - i) * .055 - (x + 170) / v, kf = [[st, -170], [st + (x + 170) / v, x, t => 1 - Math.pow(1 - t, 1.6)]];   // a queue: the leader stops first, each follower settles 55 ms later (no twinning)
             let rest = POSES.stand;
             if (grp === 0) rest = poseMix(POSES.stand, POSES.cross, E.inOut(prog(t, WNB + .2, WNB + .8)));
-            const w = walker(kf, t, .75, rest, 1);
-            const colr = grp === 0 ? (red0 > .5 ? PAL.red : PAL.ink) : rgba(PAL.ink, 1 - .55 * red0);
-            const F = { x: w.x, y: GY, s: .75, pose: idle(w.pose, t, i), facing: w.facing, color: colr, seed: i, expr: 'neutral',
+            const w = walker2(kf, t, .75, rest, 1, i * 1.9);
+            const F = { x: w.x, y: GY, s: .75, pose: life(w.pose, t, i), facing: w.facing, color: grp === 0 ? PAL.ink : rgba(PAL.ink, 1 - .55 * red0), seed: i, expr: 'neutral',
               wear: null, leaf: grp === 0 ? E.out(prog(t, WNB + .2, WNB + .6)) : 0 };
-            vegFigure(g, F);
+            if (grp === 0) xfadeFig(g, vegFigure, F, red0); else vegFigure(g, F);
           }
         });
         subline(g, 'Let me explain it with a diagram', 960, 210, prog(t, .3, .9), prog(t, cue(2) - .3, cue(2)), { align: 'center', size: 44, color: PAL.gray, face: 'label' });
@@ -527,7 +595,7 @@ function buildScenes() {
       } },
 
     /* 2. NEVER BUY: LIKE VEGETARIANS IN A FISH MARKET  (cue 4)  nobody knows why they're here */
-    { id: 'fish', start: cue(4) - TR, end: cue(5) - .001, enter: { type: 'iris', x: 400, y: 640, dur: TR },
+    { id: 'fish', start: cue(4) - TR, end: cue(5) - .001, enter: { type: 'iris', x: 934, y: 560, dur: TR },
       camera: t => { const a = t + cue(4) - TR; return tween([[cue(4) - TR, { x: -60, y: 0, z: 1.08 }], [cue(4) + 1.4, { x: 0, y: 0, z: 1 }], [cue(5) - .2, { x: 40, y: 20, z: 1.04 }]], a); },
       draw(g, t0, T, c) {
         const t = t0 + cue(4) - TR; NOW = t; dotGrid(g, c);
@@ -535,15 +603,18 @@ function buildScenes() {
           groundLine(g, GY, 1);
           fishMarket(g, t, prog(t, cue(4) - .5, cue(4) + .4));
           // the vegetarian walks in, sees the fish, leans back, shrugs
-          const w = walker([[cue(4) - .7, 260], [cue(4) + 1.1, 700, E.out], [cue(4) + 2.4, 700], [cue(4) + 3.2, 600, E.inOut]], t, 1.1, POSES.stand, 1);
-          let pose = poseMix(w.pose, POSES.stop, E.inOut(prog(t, cue(4) + 1.2, cue(4) + 1.6)) * (1 - E.inOut(prog(t, cue(4) + 2.2, cue(4) + 2.6))));
-          pose = poseMix(pose, POSES.shrug, E.inOut(prog(t, cue(4) + 2.3, cue(4) + 2.8)));
-          const face = t > cue(4) + 2.3 ? -1 : 1;
-          const r = vegFigure(g, { x: w.x, y: GY, s: 1.1, pose: idle(pose, t, 1), facing: face, color: PAL.red, expr: t > cue(4) + 1.2 ? 'confused' : 'neutral', seed: 1 });
-          thoughtBubble(g, r.head[0] + 40, r.head[1] - 40, r.head[0] + 120, r.head[1] - 120, 56, prog(t, cue(4) + 1.6, cue(4) + 2.4), (g2, rr, q) => {
+          const TB = cue(4) + 2.3;                                        // turns away from the fish, steps back
+          const w = walker2([[cue(4) - .7, 260], [cue(4) + 1.1, 700, E.out], [TB + .15, 700], [TB + 1.0, 620, E.inOut]], t, 1.1, POSES.stand, 1, .8);
+          let pose = Object.assign({}, w.pose, { head: (w.pose.head || 0) + 14 * E.inOut(prog(t, cue(4) + .9, cue(4) + 1.2)) * (1 - prog(t, TB - .2, TB)) });   // looks down at the fish
+          pose = poseMix(pose, RECOIL, E.inOut(prog(t, cue(4) + 1.2, cue(4) + 1.5)) * (1 - E.inOut(prog(t, TB - .3, TB))));          // recoils, palm out to the fish
+          const sh = E.inOut(prog(t, TB + .9, TB + 1.3));                 // shrug only once he has stopped (arms only, legs keep walking)
+          pose = Object.assign({}, pose, { af: mix(pose.af, POSES.shrug.af, sh), ab: mix(pose.ab, POSES.shrug.ab, sh), head: lerp(pose.head || 0, POSES.shrug.head, sh) });
+          const tn = turnAt(t, [TB]);
+          const r = withTurn(g, w.x, tn.sx, () => vegFigure(g, { x: w.x, y: GY, s: 1.1, pose: life(pose, t, 1), facing: tn.flips ? -1 : 1, color: PAL.red, expr: t > cue(4) + 1.2 ? 'confused' : 'neutral', seed: 1 }));
+          thoughtBubble(g, r.head[0] + 40, r.head[1] - 40, r.head[0] + 120, r.head[1] - 120, 56, prog(t, cue(4) + 2.4, cue(4) + 2.9), (g2, rr, q) => {
             g2.globalAlpha *= q; g2.font = font('head', 80); g2.fillStyle = PAL.red; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText('?', 0, 6); });
         });
-        headline(g, '20% NEVER BUY', 140, 230, prog(t, cue(4) - .2, cue(4) + .6), { size: 84, red: [1, 2] });
+        headline(g, '20% NEVER BUY', 140, 230, 1, { size: 84, red: [1, 2] });
         subline(g, 'Like vegetarians in a fish market', 140, 302, prog(t, cue(4) + .5, cue(4) + 1.0), 0, { size: 40 });
       } },
 
@@ -556,12 +627,14 @@ function buildScenes() {
           groundLine(g, GY, 1);
           stairs(g, prog(t, cue(5) - 1.0, cue(5) + .2));
           // tries to step onto layer 1, can't; shows an empty wallet
-          let pose = poseMix(POSES.stand, POSES.reach, Math.sin(Math.PI * prog(t, cue(5) + .1, cue(5) + .9)) * .8);
-          pose = poseMix(pose, POSES.reach, E.inOut(prog(t, cue(5) + 1.0, cue(5) + 1.4)));
-          const bump = 18 * Math.sin(Math.PI * prog(t, cue(5) + .3, cue(5) + .8));
-          const r = vegFigure(g, { x: 190 + bump * .6, y: GY - bump, s: .9, pose: idle(pose, t, 1), facing: 1, color: PAL.red, expr: t > cue(5) + .9 ? 'sad' : 'confused', seed: 1 });
-          emptyWallet(g, r.handF[0], r.handF[1], .9, prog(t, cue(5) + 1.2, cue(5) + 1.6), E.inOut(prog(t, cue(5) + 1.8, cue(5) + 2.3)));
-          stampX(g, STEPS[0].x + STEPS[0].w / 2, GY - STEPS[0].h - 70, 52, prog(t, cue(5) + .7, cue(5) + 1.1));
+          const lift = E.inOut(prog(t, cue(5) - .1, cue(5) + .35)), slip = E.in(prog(t, cue(5) + .55, cue(5) + .8));
+          let pose = poseMix(POSES.stand, STEPUP, lift * (1 - slip));                                         // knee up onto layer 1...
+          pose = poseMix(pose, CROUCH, Math.sin(Math.PI * prog(t, cue(5) + .75, cue(5) + 1.05)) * .6);         // ...slips off, lands heavily
+          pose = poseMix(pose, HOLDOUT, E.inOut(prog(t, cue(5) + 1.1, cue(5) + 1.5)));                     // holds out an empty wallet, well below the face
+          pose = Object.assign({}, pose, { head: (pose.head || 0) + 10 * E.inOut(prog(t, cue(5) + 1.9, cue(5) + 2.3)) });
+          const r = vegFigure(g, { x: 190, y: GY, s: .9, pose: life(pose, t, 1), facing: 1, color: PAL.red, expr: t > cue(5) + .8 ? 'sad' : 'confused', seed: 1 });
+          emptyWallet(g, r.handF[0] + 10, r.handF[1] + 8, .9, prog(t, cue(5) + 1.3, cue(5) + 1.7), E.inOut(prog(t, cue(5) + 1.9, cue(5) + 2.4)));
+          stampX(g, STEPS[0].x + STEPS[0].w / 2 + 20, GY - STEPS[0].h - 80, 52, prog(t, cue(5) + .75, cue(5) + 1.1));
         });
         subline(g, 'THE 5 LAYERS OF BUYING', 140, 128, prog(t, cue(5) - .6, cue(5) - .1), 0, { face: 'label', size: 28, color: PAL.gray });
         headline(g, 'FAIL AT LAYER 1', 140, 230, prog(t, cue(5) - .1, cue(5) + .7), { size: 84, red: [3] });
@@ -581,17 +654,21 @@ function buildScenes() {
           // hero: a Never Buy buyer (red, bucket hat)
           let hp = POSES.stand;
           hp = poseMix(hp, POSES.stop, E.inOut(prog(t, cue(6) + 1.0, cue(6) + 1.4)));      // palm up to the pitch
+          for (let k = 0; k < 3; k++) { const hit = cue(6) + 1.9 + k; hp = poseMix(hp, RECOIL, Math.sin(Math.PI * prog(t, hit - .05, hit + .35)) * .8); }
           hp = poseMix(hp, POSES.cross, E.inOut(prog(t, cue(6) + 3.7, cue(6) + 4.2)));     // turns away, arms crossed
           const hexpr = t > cue(6) + 1.0 ? 'angry' : 'neutral';
-          const hface = t > cue(6) + 3.8 ? -1 : 1;
-          const hr = vegFigure(g, { x: hx, y: GY, s: S, pose: idle(hp, t, 1), facing: hface, color: PAL.red, expr: hexpr, seed: 1 });
+          const htn = turnAt(t, [cue(6) + 3.8]);
+          const hr = withTurn(g, hx, htn.sx, () => vegFigure(g, { x: hx, y: GY, s: S, pose: life(hp, t, 1), facing: htn.flips ? -1 : 1, color: PAL.red, expr: hexpr, seed: 1 }));
           // SALES: red tie + briefcase; looks around too on cue 4
-          const uw = walker(usKf, t, S, POSES.reach, -1);
+          const uw = walker2(usKf, t, S, POSES.reach, -1);
           let up = uw.pose;
+          for (let k = 0; k < 3; k++) { const a = cue(6) + 1.4 + k;                                  // wind-up -> throw -> follow-through
+            up = poseMix(up, WIND, Math.sin(Math.PI * prog(t, a - .35, a + .02)));
+            up = poseMix(up, POSES.point, Math.sin(Math.PI * prog(t, a - .02, a + .4)) * .9); }
           up = poseMix(up, POSES.slump, E.inOut(prog(t, cue(7) + .1, cue(7) + .7)));
           if (t > cue(7) + 1.4) up = poseMix(uw.pose, POSES.slump, .8);
-          const ux = uw.x, uface = within(cue(7) + 1.4, cue(7) + 4.4) ? 1 : -1;
-          const ur = salesman(g, { x: ux, y: GY, s: S, pose: idle(up, t, 2), facing: uface, seed: 2, expr: t > cue(7) ? 'sad' : 'happy' });
+          const ux = uw.x, utn = turnAt(t, [cue(7) + 1.4]);
+          const ur = withTurn(g, ux, utn.sx, () => salesman(g, { x: ux, y: GY, s: S, pose: life(up, t, 2), facing: utn.flips ? 1 : -1, seed: 2, expr: t > cue(7) ? 'sad' : 'happy' }));
           tag(g, 'SALES', ux, GY + 70, prog(t, cue(6) + .4, cue(6) + .8), { size: 30 });
           briefcase(g, 1520, GY, 1, 1);
           tag(g, 'NEVER BUY', hx, GY + 70, prog(t, cue(6) - .2, cue(6) + .2), { size: 30, bg: PAL.red });
@@ -599,7 +676,7 @@ function buildScenes() {
           for (let k = 0; k < 3; k++) {
             const a = cue(6) + 1.4 + k * 1.0, fly = prog(t, a, a + .5), fall = prog(t, a + .5, a + 1.3);
             if (fly <= 0 || fall >= 1) continue;
-            const sx = ur.handF[0] - 30, sy = ur.handF[1] - 20, hitX = hx + 110, hitY = 500 + k * 25;
+            const sx = 1160 - 150, sy = 560, hitX = hx + 120, hitY = 520 + k * 20;
             let x, y, col = PAL.ink;
             if (fall <= 0) { x = lerp(sx, hitX, E.out(fly)); y = lerp(sy, hitY, E.out(fly)) - Math.sin(Math.PI * fly) * 40; }
             else { x = hitX + 90 * fall; y = hitY + (GY - 40 - hitY) * fall * fall - Math.sin(Math.PI * fall) * 60; col = PAL.gray; }
@@ -626,7 +703,7 @@ function buildScenes() {
         const rows = [['WANT IT', cue(10) + 1.6], ['SEE PRODUCT', cue(10) + 3.0], ['SEARCH', cue(11) + .1], ['DESCRIPTION', cue(11) + 1.1], ['DETAILS', cue(11) + 2.4], ['FEATURES', cue(11) + 3.6]];
         world(g, c, () => {
           groundLine(g, GY, 1);
-          const w = walker([[cue(8) + .1, -200], [cue(8) + 2.0, 520, E.out], [cue(9) + 1.4, 520], [cue(9) + 3.2, 580, E.inOut]], t, 1.15, POSES.stand, 1);
+          const w = walker2([[cue(8) - TRW, 60], [cue(8) + 1.6, 520, E.out], [cue(9) + 1.4, 520], [cue(9) + 3.2, 580, E.inOut]], t, 1.15, POSES.stand, 1);
           let pose = w.pose;
           pose = poseMix(pose, POSES.think, E.inOut(prog(t, cue(9) + .8, cue(9) + 1.3)));
           pose = poseMix(pose, POSES.point, E.inOut(prog(t, cue(10) + 1.4, cue(10) + 1.9)));
@@ -637,25 +714,25 @@ function buildScenes() {
           const nod = rows.reduce((s, [, a]) => s + Math.sin(Math.PI * prog(t, a + .2, a + .6)) * 12, 0);
           pose = Object.assign({}, pose, { head: (pose.head || 0) + nod });
           const WDB = wordAt(8, 'Definitely Buy'), named = t > WDB;
-          const hr3 = person(g, { x: w.x, y: GY, s: 1.15, pose: idle(pose, t, 3), facing: 1, color: named ? PAL.red : PAL.ink, seed: 3, expr: t > cue(12) + 1.3 ? 'happy' : 'neutral', wear: named ? 'specs' : null });
+          const hr3 = xfadeFig(g, person, { x: w.x, y: GY, s: 1.15, pose: life(pose, t, 3), facing: 1, seed: 3, expr: t > cue(12) + 1.3 ? 'happy' : 'neutral', wear: 'specs' }, prog(t, WDB, WDB + .8));
           // purchase: the product flies from the PURCHASE button into the hero's hand, then the bag
           const fly = prog(t, cue(12) + .6, cue(12) + 1.3);
           if (fly > 0 && fly < 1) { const fx = lerp(SX + SW - 190, hr3.handF[0], E.inOut(fly)), fy = lerp(SY + SH - 60, hr3.handF[1], E.inOut(fly)) - Math.sin(Math.PI * fly) * 160;
             fillPoly(g, rrectPoly(fx - 24, fy - 20, 48, 40, 6), PAL.ink); fillPoly(g, rrectPoly(fx - 5, fy - 20, 10, 40, 2), PAL.red); }
           const held = t >= cue(12) + 1.3 && t < cue(12) + 2.6;      // product in hand during the cheer, then it goes in the bag
           if (held) { const [px2, py2] = hr3.handF; fillPoly(g, rrectPoly(px2 - 24, py2 - 44, 48, 40, 6), PAL.ink); fillPoly(g, rrectPoly(px2 - 5, py2 - 44, 10, 40, 2), PAL.red); }
-          shopBag(g, hr3.handF[0], hr3.handF[1], 1, prog(t, cue(12) + 2.6, cue(12) + 3.0));
+          shopBag(g, hr3.handF[0], hr3.handF[1], 1, prog(t, cue(12) + 2.6, cue(12) + 3.0) * (1 - prog(t, cue(13) - 1.1, cue(13) - .75)));
           // "buy, not just cart": the product sits in a cart; the cart is crossed out
           const cp = prog(t, cue(10) + .1, cue(10) + .5) * (1 - prog(t, cue(11) - .4, cue(11)));
           cart(g, 300, 540, 1, cp);
           // cue 8: desire & need at EXTREME (meter swings up, then leaves before the Amazon window)
-          const WDB8 = wordAt(8, 'Definitely Buy'), mOut = 1 - prog(t, cue(9) + .2, cue(9) + .7);
+          const WDB8 = wordAt(8, 'Definitely Buy'), mOut = 1 - E.in(prog(t, cue(9) + .15, cue(9) + .5));
           const mv = tween([[WDB8, 0], [WDB8 + .9, 1.02, E.out], [WDB8 + 1.2, .96, E.inOut]], t) + .012 * Math.sin(t * 9) * prog(t, WDB8 + 1.2, WDB8 + 1.5);
-          fadeAlpha(g, mOut, () => {
+          if (mOut > 0) popAt(g, 1180, 640, .6 + .4 * mOut, () => fadeAlpha(g, mOut, () => {
             desireMeter(g, 1180, 700, 190, prog(t, WDB8 - 1.2, WDB8 - .7), mv);
             subline(g, 'DESIRE & NEED', 1180, 780, prog(t, WDB8 - 1.0, WDB8 - .6), 0, { face: 'label', size: 32, align: 'center' });
             tag(g, 'EXTREME', 1430, 520, prog(t, WDB8 + .9, WDB8 + 1.3), { size: 32, bg: PAL.red });
-          });
+          }));
           fadeAlpha(g, cp, () => crossMark(g, 300, 480, 80, prog(t, cue(10) + .7, cue(10) + 1.2), 16));
           browserWin(g, SX, SY, SW, SH, 'AMAZON', prog(t, cue(9) + .7, cue(9) + 1.3), (x, y, w2, h2) => {
             const pp = prog(t, cue(9) + 1.4, cue(9) + 1.9) * (1 - prog(t, cue(10) + 1.0, cue(10) + 1.5));
@@ -687,22 +764,22 @@ function buildScenes() {
           groundLine(g, GY, 1);
           // the same window morphs from AMAZON into OUR WEBSITE (same way of buying)
           const m = E.inOut(prog(t, cue(13) + .2, cue(13) + 1.2)), wa = (1 - .72 * prog(t, cue(14) + 1.8, cue(14) + 2.3)) * (1 - prog(t, cue(15) - .5, cue(15)));
-          const [wx, wy, ww, wh] = mix([960, 300, 760, 520], [150, 380, 560, 400], m);
-          if (wa > 0) fadeAlpha(g, wa, () => browserWin(g, wx, wy, ww, wh, m < .5 ? 'AMAZON' : 'OUR WEBSITE', 1, (x, y) => {
+          const [wx, wy, ww, wh] = [150, 380, 560, 400], wpop = 1 + .07 * Math.sin(Math.PI * m);
+          if (wa > 0) popAt(g, wx + ww / 2, wy + wh / 2, wpop, () => fadeAlpha(g, wa, () => browserWin(g, wx, wy, ww, wh, m < .5 ? 'AMAZON' : 'OUR WEBSITE', 1, (x, y) => {
             if (m < 1) return;
             checkRow(g, 'ABOUT US', x + 40, y + 70, prog(t, cue(13) + 1.3, cue(13) + 1.8));
             checkRow(g, 'WHAT WE SELL', x + 40, y + 150, prog(t, cue(13) + 2.8, cue(13) + 3.3));
             checkRow(g, 'DECIDED', x + 40, y + 230, prog(t, cue(14) + .4, cue(14) + 1.0));
-          }));
+          })));
           // buyer (glasses, phone) walks from our website to SALES and hands over a LEAD ticket
-          const w = walker([[cue(14) + 1.6, 860], [cue(14) + 3.8, 1300, E.out], [cue(15) + .1, 1300], [cue(15) + 1.0, 1170, E.out], [cue(16) + 1.0, 1170], [cue(16) + 2.2, 1300, E.out]], t, S, POSES.stand, 1);
+          const w = walker2([[cue(14) + 1.6, 860], [cue(14) + 3.8, 1300, E.out], [cue(15) + .1, 1300], [cue(15) + 1.0, 1170, E.out], [cue(16) + 1.0, 1170], [cue(16) + 2.2, 1338, E.out]], t, S, POSES.stand, 1);
           let pose = poseMix(w.pose, POSES.think, E.inOut(prog(t, cue(13) + .4, cue(13) + .9)) * (1 - prog(t, cue(14) + 1.0, cue(14) + 1.5)));
           const nod4 = [cue(13) + 1.3, cue(13) + 2.8, cue(14) + .4].reduce((s, a) => s + Math.sin(Math.PI * prog(t, a + .2, a + .6)) * 12, 0);
           pose = Object.assign({}, pose, { head: (pose.head || 0) + nod4 });
           pose = poseMix(pose, POSES.reach, E.inOut(prog(t, cue(14) + 3.4, cue(14) + 3.8)) * (1 - E.inOut(prog(t, cue(15), cue(15) + .4))));
           pose = poseMix(pose, POSES.stop, E.inOut(prog(t, cue(15) + 1.3, cue(15) + 1.7)) * (1 - E.inOut(prog(t, cue(15) + 3.0, cue(15) + 3.4))));
           pose = poseMix(pose, POSES.reach, E.inOut(prog(t, cue(16) + 2.2, cue(16) + 2.6)));
-          const hr = sureBuyer(g, { x: w.x, y: GY, s: S, pose: idle(pose, t, 4), facing: t < cue(14) + 1.2 ? -1 : 1, color: PAL.red, seed: 4, wear: 'specs',
+          const hr = sureBuyer(g, { x: w.x, y: GY, s: S, pose: life(pose, t, 4), facing: t < cue(14) + 1.2 ? -1 : 1, color: PAL.red, seed: 4, wear: 'specs',
               expr: t > cue(14) + .9 ? (t > cue(15) + 1.3 && t < cue(15) + 3.0 ? 'neutral' : 'happy') : 'neutral' },
             prog(t, cue(14) + 1.0, cue(14) + 1.6) * (1 - prog(t, cue(14) + 3.0, cue(14) + 3.3)));
           // SALES (same scale as the buyer)
@@ -710,7 +787,7 @@ function buildScenes() {
           up = poseMix(up, POSES.reach, E.inOut(prog(t, cue(14) + 3.9, cue(14) + 4.3)));                 // takes the ticket, then holds up the scroll
           up = poseMix(up, POSES.point, E.inOut(prog(t, cue(16), cue(16) + .4)));
           up = poseMix(up, POSES.reach, E.inOut(prog(t, cue(16) + 2.2, cue(16) + 2.6)));
-          const ur = salesman(g, { x: 1560, y: GY, s: S, pose: idle(up, t, 5), facing: -1, seed: 5, expr: t > cue(14) + 4.4 ? 'happy' : 'neutral' });
+          const ur = salesman(g, { x: 1560, y: GY, s: S, pose: life(up, t, 5), facing: -1, seed: 5, expr: t > cue(14) + 4.4 ? 'happy' : 'neutral' });
           tag(g, 'SALES', 1560, GY + 70, prog(t, cue(13) + .3, cue(13) + .7), { size: 30 });
           briefcase(g, 1690, GY, 1, 1);
           // the LEAD ticket: appears in the buyer's hand, travels to the salesman's hand
@@ -740,82 +817,92 @@ function buildScenes() {
       } },
 
     /* 6. CONFUSED BUYERS ON THE STAIRCASE -> SALES = THE BRIDGE  (cues 17-24)
-       the five layers return; the 60% are stuck in the 3.5 pit between logic (3) and purchase (4) and ask their questions;
-       help arrives; SALES lays a red bridge from 3 to 4; they cross and land on PURCHASE */
+       the five layers; the 60% are stuck in the low 3.5 pit between logic (3) and purchase (4), try to jump up and fall back,
+       ask their questions one by one; SALES walks in on layer 5, hops down to layer 4, throws a rope to the pit floor and
+       hauls it up in two tugs until it is level with layer 4 (the bridge); they walk across onto PURCHASE */
     { id: 'stairs', start: cue(17) - TRW, end: Math.max(cue(25), CONFIG.duration), enter: { type: 'wipe', dur: TRW },
       camera: t => { const a = t + cue(17) - TRW;
-        const fq = (qx, tt) => [[tt - .2, null], [tt + .6, { x: clamp((qx + 990) / 2 - 960, -260, 260), y: 30, z: 1.12 }]];
         const kf = [[cue(17) - TRW, { x: 0, y: 0, z: 1.05 }], [cue(17) + 1.3, { x: 0, y: 0, z: 1 }], [cue(18) - .3, { x: 0, y: 0, z: 1 }]];
-        [[470, cue(18) + .1], [930, cue(18) + 2.6], [1320, cue(19) + .1], [520, cue(20) + .1], [1540, cue(20) + 2.1]].forEach(([qx, tt]) => {
-          kf.push([tt + .7, { x: clamp((qx + 990) / 2 - 960, -150, 150), y: 30, z: 1.08 }]); });
-        kf.push([cue(21) + 1.0, { x: 20, y: 30, z: 1.06 }], [cue(22), { x: 0, y: 0, z: 1 }], [cue(23) + .6, { x: 0, y: 0, z: 1 }], [cue(23) + 2.0, { x: 50, y: 0, z: 1 }], [cue(24) + 1.4, { x: 50, y: 0, z: 1 }], [cue(24) + 2.6, { x: 20, y: 0, z: 1 }]);
+        [[650, cue(18) + .1], [930, cue(18) + 2.6], [1240, cue(19) + .1], [700, cue(20) + .1], [1260, cue(20) + 2.1]].forEach(([qx, tt]) =>
+          kf.push([tt + .7, { x: clamp((qx + 960) / 2 - 960, -150, 150), y: 30, z: 1.08 }]));
+        kf.push([cue(21) + 1.0, { x: 20, y: 30, z: 1.06 }], [cue(22), { x: 0, y: 0, z: 1 }], [cue(22) + 2.4, { x: 120, y: 10, z: 1.04 }],
+          [cue(23) + .4, { x: 120, y: 10, z: 1.04 }], [cue(23) + 1.6, { x: 60, y: 20, z: 1.06 }], [cue(24) + .6, { x: 80, y: 20, z: 1.06 }],
+          [cue(24) + 2.2, { x: 40, y: 0, z: 1.02 }], [cue(25), { x: 40, y: -10, z: 1.05 }]);
         return tween(kf, a); },
       draw(g, t0, T, c) {
         const t = t0 + cue(17) - TRW; NOW = t; dotGrid(g, c);
         const W60 = wordAt(17, '60 percentage'), WCB = wordAt(17, 'Confused Buyers');
-        const B0 = cue(23) + .4, B1 = cue(23) + 1.6;                           // the bridge draws on
-        const HOP = i => cue(23) + 1.8 + i * .12;                              // each one hops up onto the bridge
-        const ARR = cue(24) + .9;                                              // everyone is on layer 4
-        const red4 = E.inOut(prog(t, ARR - .2, ARR + .7)), pitGray = E.inOut(prog(t, ARR - .2, ARR + .7));
+        const ROPE = cue(23) + .2, P0 = cue(23) + 1.0, P1 = P0 + 1.5;              // rope thrown, tug 1, fully up
+        const rise = tween([[P0 - .05, 0], [P0 + .45, .48, E.out], [P0 + .75, .45, E.inOut], [P0 + .85, .45], [P1 - .2, 1.03, E.out], [P1 + .1, 1, E.inOut]], t);
+        const pitH = lerp(PIT.h, ST4.h, rise), pitTop = GY - pitH;
+        const START = i => P1 + .15 + (5 - i) * .12, ARRV = i => START(i) + 1.25;   // rightmost goes first, nobody overtakes
         const heads = [];
         world(g, c, () => {
           groundLine(g, GY, 1);
-          const ov = [0, 0, 0, 0, red4, 0];
-          stairs(g, prog(t, cue(17) - .7, cue(17) + .9), { over: ov });
-          if (pitGray > 0) fadeAlpha(g, pitGray, () => fillPoly(g, rrectPoly(PIT.x + 3, GY - PIT.h, PIT.w - 6, PIT.h + 2, 10), PAL.gray));
-          // labels painted on the columns
+          stairs(g, prog(t, cue(17) - TRW - .2, cue(17) - TRW + .9), { pitH });
           const lab = (s, x, y, a, size = 26) => { if (a <= 0) return; g.save(); g.globalAlpha *= a; g.font = font('label', size); g.fillStyle = PAL.cream; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(s, x, y); g.restore(); };
-          lab('CONFUSION', PIT.x + 90, GY - PIT.h + 20, prog(t, WCB + .4, WCB + .9) * (1 - pitGray));
+          lab('CONFUSION', PIT.x + 84, pitTop + 18, prog(t, WCB + .4, WCB + .9) * (1 - prog(t, P0 - .2, P0 + .2)));
+          lab('BRIDGE', PIT.x + 84, pitTop + 18, prog(t, P1, P1 + .5));
           lab('PURCHASE', ST4.x + 18, GY - ST4.h + 66, prog(t, cue(17) + .8, cue(17) + 1.3));
           lab('LOGIC', ST3.x + 18, GY - ST3.h + 66, prog(t, cue(17) + .8, cue(17) + 1.3) * (1 - prog(t, cue(21) - .2, cue(21) + .4)));
-          // the bridge: red deck + ink rail and posts, drawn from layer 3 towards layer 4
-          const bp = E.inOut(prog(t, B0, B1)), bnc = 10 * Math.sin(Math.PI * prog(t, B1, B1 + .35));
-          if (bp > 0) {
-            const bx = lerp(BR0[0], BR1[0], bp), by = bridgeY(bx);
-            band(g, [BR0[0] - 6, BR0[1] + 6], [bx + 6, by + 6 - bnc], 16, PAL.red);
-            const rp = prog(t, B0 + .3, B1 + .3), rx = lerp(BR0[0], BR1[0], rp);
-            if (rp > 0) { strokeOn(g, [[BR0[0], BR0[1] - 56], [rx, bridgeY(rx) - 56]], 1, PAL.ink, 5);
-              for (let k = 0; k <= 6; k++) { const px = lerp(BR0[0], BR1[0], k / 6); if (px <= rx) strokeOn(g, [[px, bridgeY(px) - 2], [px, bridgeY(px) - 56]], 1, PAL.ink, 5); } }
+          // SALES: walks in on layer 5, hops down to layer 4, throws the rope, two tugs, then stands proud
+          const s5 = GY - STEPS[5].h, s4 = GY - ST4.h, HOPT = cue(22) + 2.2;
+          const sw = walker2([[cue(22) + .1, 2060], [cue(22) + 1.9, 1630, E.out]], t, SS, POSES.stand, -1, 2.1);
+          const hj = jumpAt(t, HOPT, .45, 50);
+          let sx = t < HOPT ? sw.x : lerp(1630, 1420, E.inOut(prog(t, HOPT, HOPT + .45))), sy = t < HOPT + .22 ? s5 : (t > HOPT + .45 ? s4 : lerp(s5, s4, E.in(prog(t, HOPT + .22, HOPT + .45))));
+          sy -= hj.dy;
+          let up = poseMix(sw.pose, CROUCH, .85 * hj.crouch);
+          up = poseMix(up, POSES.reach, .5 * hj.stretch);
+          up = poseMix(up, WIND, Math.sin(Math.PI * prog(t, ROPE - .3, ROPE + .25)));                   // swings the rope back...
+          up = poseMix(up, POSES.reach, E.inOut(prog(t, ROPE, ROPE + .25)) * (1 - E.inOut(prog(t, P0 - .3, P0 - .05))));   // ...and throws it
+          const tug = Math.sin(Math.PI * prog(t, P0 - .1, P0 + .55)) + Math.sin(Math.PI * prog(t, P0 + .75, P1 - .1));
+          up = poseMix(up, CROUCH, .5 * Math.sin(Math.PI * prog(t, P0 - .3, P0 - .05)));                  // gets low before the pull
+          up = poseMix(up, PULL, E.inOut(prog(t, P0 - .15, P0 + .05)) * (1 - E.inOut(prog(t, P1 + .1, P1 + .5))));
+          up = Object.assign({}, up, { lean: (up.lean || 0) - 8 * tug });
+          up = poseMix(up, ONEUP, E.inOut(prog(t, ARRV(0) + .2, ARRV(0) + .7)) * (1 - E.inOut(prog(t, ARRV(0) + 1.6, ARRV(0) + 2.1))));
+          const nod = Math.sin(Math.PI * prog(t, ARRV(0) + 2.2, ARRV(0) + 2.6)) * 10 + Math.sin(Math.PI * prog(t, cue(22) + 3.2, cue(22) + 3.6)) * 8;
+          up = Object.assign({}, up, { head: (up.head || 0) + nod });
+          let hand = null;
+          if (t > cue(22)) hand = salesman(g, { x: sx, y: sy, s: SS, pose: life(up, t, 7), facing: -1, seed: 7, expr: 'happy' }).handF;
+          tag(g, 'SALES', t < HOPT + .3 ? 1630 : sx, (t < HOPT + .3 ? s5 : s4) + 50, prog(t, cue(22) + 1.6, cue(22) + 2.0) * (t < HOPT + .3 ? 1 - prog(t, HOPT - .1, HOPT + .05) : prog(t, HOPT + .45, HOPT + .75)), { size: 30 });   // hides during the hop, never crosses the '5'
+          // the rope: thrown in an arc to the pit's right corner, taut while pulling, dropped once the bridge is up
+          if (hand && t > ROPE) {
+            const corner = [ST4.x - 10, pitTop + 6], fly = E.out(prog(t, ROPE, ROPE + .45)), drop = prog(t, P1 + .2, P1 + .6);
+            const end = [lerp(hand[0], corner[0], fly), lerp(hand[1], corner[1], fly) - Math.sin(Math.PI * fly) * 60];
+            const sag = 40 * (1 - E.inOut(prog(t, P0 - .2, P0 + .1))) + 30 * drop;
+            const mid = [(hand[0] + end[0]) / 2, (hand[1] + end[1]) / 2 + sag];
+            const pts = []; for (let k = 0; k <= 16; k++) { const u = k / 16; pts.push([(1 - u) ** 2 * hand[0] + 2 * (1 - u) * u * mid[0] + u * u * end[0], (1 - u) ** 2 * hand[1] + 2 * (1 - u) * u * mid[1] + u * u * end[1]]); }
+            fadeAlpha(g, 1 - drop, () => strokeOn(g, pts, 1, PAL.ink, 5));
           }
-          // SALES walks in on the ground at the right, points, lays the bridge
-          const sw = walker([[cue(22) + .1, 2080], [cue(22) + 2.0, 1760, E.out]], t, SS, POSES.stand, -1);
-          let up = sw.pose;
-          up = poseMix(up, POSES.point, E.inOut(prog(t, cue(23) + .1, cue(23) + .5)) * (1 - E.inOut(prog(t, cue(24) - .2, cue(24) + .3))));
-          up = poseMix(up, POSES.cheer, E.inOut(prog(t, ARR + .3, ARR + .8)) * .6);
-          if (t > cue(22)) salesman(g, { x: sw.x, y: GY, s: SS, pose: idle(up, t, 7), facing: -1, seed: 7, expr: 'happy' });
-          tag(g, 'SALES', sw.x, GY + 70, prog(t, cue(22) + 1.6, cue(22) + 2.0), { size: 30 });
           // the six confused buyers
           const QT = [[cue(18) + .1, 0], [cue(18) + 2.6, 2], [cue(19) + .1, 4], [cue(20) + .1, 1], [cue(20) + 2.1, 5]];
           const focal = (QT.filter(([a]) => t >= a).pop() || [0, -1])[1];
-          const calm = i => E.inOut(prog(t, HOP(i) - .3, HOP(i)));
           for (let i = 0; i < 6; i++) {
-            const x0 = PIT.x + 50 + i * 56, on = E.inOut(prog(t, WCB + i * .08, WCB + .6 + i * .08));
+            const x0 = PIT.x + 40 + i * 52, k = prog(t, WCB + i * .08, WCB + .8 + i * .08);
             const amp = t > cue(21) && t < cue(22) ? 1 : (focal < 0 ? .7 : (i === focal ? 1 : .35));
-            const pc = pacing(x0, t, i, on * amp * (1 - calm(i)));
-            const appear = prog(t, cue(17) + .2 + i * .06, cue(17) + .7 + i * .06);
-            // hop up to the bridge, then walk up it to layer 4
-            const bx = BR0[0] + 40 + i * 52, sx = ST4.x + 40 + i * 44;
-            const hp = prog(t, HOP(i), HOP(i) + .5);
-            let x = pc.x, y = GY - PIT.h, pose = pc.pose, facing = pc.facing;
-            if (hp > 0) {
-              x = lerp(x0, bx, E.inOut(hp)); y = lerp(GY - PIT.h, bridgeY(bx), E.inOut(hp)) - Math.sin(Math.PI * hp) * 30;
-              pose = poseMix(POSES.stand, POSES.reach, Math.sin(Math.PI * hp) * .5); facing = 1;
-              const w = walker([[HOP(i) + .5, bx], [ARR - .1, sx, E.inOut]], t, SS, POSES.stand, 1);
-              if (hp >= 1) { x = w.x; y = x < BR1[0] ? bridgeY(x) : GY - ST4.h; pose = w.pose; facing = w.facing; }
-            }
-            const tryA = WCB + 1.3 + (i === 5 ? 0 : .7);
-            if ((i === 5 || i === 3) && hp <= 0) { const jp = prog(t, tryA, tryA + .7);
-              if (jp > 0 && jp < 1) { y -= 70 * Math.sin(Math.PI * jp); pose = poseMix(pose, POSES.cheer, Math.sin(Math.PI * jp)); facing = 1; } }
-            const hop2 = 26 * Math.sin(Math.PI * prog(t, ARR + .1 + i * .05, ARR + .5 + i * .05));
-            pose = poseMix(pose, POSES.cheer, E.inOut(prog(t, ARR + .3, ARR + .8)));
-            const r = person(g, { x, y: y - hop2, s: SS, pose: idle(pose, t, i), facing, seed: 10 + i, alpha: appear,
-              color: on > .5 ? PAL.red : PAL.ink, expr: t > ARR ? 'happy' : (on > .5 ? 'confused' : 'neutral'), wear: on > .5 ? WEAR[4 + i] : null });
+            const calm = E.inOut(prog(t, P0 - .4, P0 + .2));
+            const pc = pace2(x0, t, i, k * amp * (1 - calm), SS);
+            let x = pc.x, y = pitTop, pose = pc.pose, facing = pc.facing, tsx = pc.sx;
+            // before they are named: they look around, shift weight
+            if (k <= 0) { pose = Object.assign({}, POSES.stand, { head: 14 * Math.sin(t * (.9 + i * .11) + i * 2), lean: 3 * Math.sin(t * .7 + i) }); facing = (Math.sin(t * .35 + i * 1.9) > .6) ? -1 : 1; tsx = 1; }
+            // two of them try to jump up to layer 4 and fall back
+            if (i >= 4 && t < P0) { const j = jumpAt(t, WCB + 1.3 + (i === 5 ? 0 : .8), .5, 85); if (j.crouch > 0 || j.dy > 0) { pose = applyJump(pose, j, ONEUP); y -= j.dy; facing = 1; tsx = 1; } }
+            // the platform rises with them; they cheer at the top, then walk across to layer 4
+            if (t > P0) { pose = poseMix(POSES.stand, POSES.cheer, .6 * Math.sin(Math.PI * prog(t, P1 - .2, P1 + .4))); facing = 1; tsx = 1;
+              const sxx = ST4.x + 20 + i * 38, w = walker2([[START(i), x0], [ARRV(i), sxx, E.inOut]], t, SS, pose, 1, i * 1.3);
+              if (t > START(i)) { x = w.x; pose = w.pose; } }
+            // on PURCHASE: a celebration that keeps moving (staggered hops and waves, different rhythms)
+            if (t > ARRV(i) + .2) { const per = 1.1 + i * .09, ph = ((t - ARRV(i) - .2) % per) / per, hop = (i % 2 ? .7 : 1) * 20 * Math.sin(Math.PI * clamp(ph * 2.2));
+              pose = poseMix(pose, i % 2 ? ONEUP : POSES.cheer, E.inOut(prog(t, ARRV(i) + .2, ARRV(i) + .6)));
+              pose = Object.assign({}, pose, { af: pose.af && [pose.af[0] + 8 * Math.sin(t * 5 + i), pose.af[1] + 10 * Math.sin(t * 5 + i)] }); y -= hop; }
+            const F = { x, y, s: SS, pose: life(pose, t, i), facing, seed: 10 + i, expr: t > ARRV(i) ? 'happy' : (k > .5 ? 'confused' : 'neutral'), wear: WEAR[4 + i] };
+            const r = withTurn(g, x, tsx, () => xfadeFig(g, person, F, k));
             heads.push(r.head);
           }
-          heads.forEach((h, i) => badge(g, h[0], h[1] - 92, prog(t, ARR + .5 + i * .08, ARR + 1.0 + i * .08), 'tick', PAL.red, PAL.cream, 20));
-          // their questions (one at a time; older ones dim), then they fade when help arrives
-          const Q = [['Do I need it?', 470, 520, 0, cue(18) + .1, 'need'], ['Buy it from whom?', 930, 420, 2, cue(18) + 2.6, 'whom'],
-                     ['Will I use it?', 1320, 460, 4, cue(19) + .1, 'use'], ['Now or later?', 520, 400, 1, cue(20) + .1, 'when'], ['Or something else?', 1540, 400, 5, cue(20) + 2.1, 'else']];
+          heads.forEach((h, i) => badge(g, h[0], h[1] - 90, prog(t, ARRV(i) + .5, ARRV(i) + 1.0), 'tick', PAL.red, PAL.cream, 16));
+          // their questions: one at a time, each near the one who asks it
+          const Q = [['Do I need it?', 640, 480, 0, cue(18) + .1, 'need'], ['Buy it from whom?', 930, 430, 2, cue(18) + 2.6, 'whom'],
+                     ['Will I use it?', 1250, 470, 4, cue(19) + .1, 'use'], ['Now or later?', 690, 440, 1, cue(20) + .1, 'when'], ['Or something else?', 1280, 430, 5, cue(20) + 2.1, 'else']];
           const gone = 1 - prog(t, cue(22) - .2, cue(22) + .4);
           Q.forEach(([s, x, y, i, a, ic], k) => {
             const next = Q[k + 1] ? Q[k + 1][4] : cue(21) + 1.8, dim = 1 - prog(t, next - .15, next + .3);
@@ -863,16 +950,16 @@ function buildScenes() {
     { t: cue(18) - .4, title: 'Cue 17: 60% confused, stuck at 3.5' },
     { t: cue(21) - 1.1, title: 'Cues 18-20: their five questions' },
     { t: cue(22) - .4, title: 'Cue 21: so many confusions' },
-    { t: cue(23) - .4, title: 'Cue 22: help arrives' },
-    { t: cue(24) - .2, title: 'Cue 23: sales builds the bridge' },
+    { t: cue(23) - .4, title: 'Cue 22: sales arrives, hops down' },
+    { t: cue(24) - .2, title: 'Cue 23: sales hauls up the bridge' },
     { t: cue(25) - .3, title: 'Cue 24: sales = the bridge, they buy' },
   ];
   MUSIC.accents = [cue(2), cue(3), cue(8), cue(12), cue(17), cue(23), cue(24)];
   SFX_CUES = [
     { t: cue(2), type: 'draw' }, { t: cue(2) + .7, type: 'thud' }, { t: cue(3), type: 'pop' },
     ...[cue(4), cue(6), cue(13)].map(x => ({ t: x - TR, type: 'whoosh' })), ...[cue(5), cue(8), cue(17)].map(x => ({ t: x - TRW, type: 'whoosh' })),
-    { t: cue(4) + 1.2, type: 'thud' }, { t: cue(4) + 1.6, type: 'pop' },
-    { t: cue(5) + .7, type: 'thud' }, { t: cue(5) + 1.2, type: 'pop' },
+    { t: cue(4) + 1.2, type: 'thud' }, { t: cue(4) + 2.3, type: 'whoosh' }, { t: cue(4) + 2.45, type: 'pop' },   // recoil, turn away, thought bubble
+    { t: cue(5) + .8, type: 'thud' }, { t: cue(5) + 1.0, type: 'pop' }, { t: cue(5) + 1.4, type: 'pop' },   // slip landing, stamp, wallet
     ...[0, 1, 2].flatMap(k => [{ t: cue(6) + 1.4 + k, type: 'pop' }, { t: cue(6) + 1.9 + k, type: 'thud' }]),
     { t: cue(7) + .5, type: 'thud' },
     { t: wordAt(8, 'Definitely Buy') - 1.2, type: 'pop' }, { t: wordAt(8, 'Definitely Buy'), type: 'draw' }, { t: wordAt(8, 'Definitely Buy') + .9, type: 'chime' },
@@ -885,8 +972,11 @@ function buildScenes() {
     { t: cue(16) + .2, type: 'pop' }, { t: cue(16) + 1.2, type: 'pop' }, { t: cue(16) + 2.6, type: 'click' }, { t: cue(16) + 3.0, type: 'chime' },
     { t: cue(17) - .5, type: 'draw' },
     ...[cue(18) + .1, cue(18) + 2.6, cue(19) + .1, cue(20) + .1, cue(20) + 2.1].map(x => ({ t: x, type: 'pop' })),
-    { t: cue(22) - .2, type: 'whoosh' }, { t: cue(23) + .4, type: 'draw' }, { t: cue(23) + 1.6, type: 'thud' },
-    ...[0, 1, 2, 3, 4, 5].map(i => ({ t: cue(23) + 1.8 + i * .12, type: 'pop' })),
+    ...[1.3 + .5, 2.1 + .5].map(d => ({ t: wordAt(17, 'Confused Buyers') + d, type: 'thud' })),   // two failed jumps land
+    { t: cue(22) - .2, type: 'whoosh' }, { t: cue(22) + 2.65, type: 'thud' },                      // sales arrives, hop-down lands
+    { t: cue(23) + .2, type: 'whoosh' }, { t: cue(23) + .65, type: 'pop' },                         // rope thrown, catches the corner
+    { t: cue(23) + 1.0, type: 'thud' }, { t: cue(23) + 1.85, type: 'thud' }, { t: cue(23) + 2.5, type: 'draw' },   // tug, tug, bridge locks in
+    ...[0, 1, 2, 3, 4, 5].map(i => ({ t: cue(23) + 2.5 + .15 + (5 - i) * .12 + 1.75, type: 'pop' })),   // a tick as each arrives
     { t: cue(24) + .9, type: 'chime' }, { t: cue(24) + 1.4, type: 'pop' },
   ];
   CUES = SRT_TEXT.map((text, i) => ({ start: C[i], end: C[i + 1], text }));
