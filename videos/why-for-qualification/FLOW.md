@@ -53,3 +53,9 @@ own wording); E T M volume columns on "sales", E/T blink on "energy and time", M
 - Phone thrown on "frustrate" (11.98 s) now breaks in two with chips.
 - Black prospect waits on the line, walks to x1300 by 13.56 s (tick on "nalla leads"), sad face + lowered phone from 15.0 s.
 - Checks: timing_check errors []; frame_audit 1 small group (NO bubble 18 px while popping, 8.5-9 s).
+
+## v6 (round 4, boards 3 and 4)
+- Walking slowed to about 310 px/s (was 750-950): wrong leads start walking in at 5.0 s and are in place by 7.0 s; exits take 0.8-2.0 s.
+- Order on the line: first prospect 1220, black prospect 1380, red 1560, red 1740, so the reds leave without crossing anyone. Leave order: far red 9.7, near red 10.1, first prospect 10.5.
+- READY TO PAY tag above the black prospect from 7.1 s; turns red on "nalla leads" (replaces the tick).
+- Checks: timing_check errors []; frame_audit only small NO bubbles while popping.

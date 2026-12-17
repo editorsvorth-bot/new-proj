@@ -445,8 +445,9 @@ function buildScenes() {
     motiv2: 9.84, bayan: 10.70, adi: 11.34, vaangum: 11.48, vEnd: 11.76, frus: 11.98, nalla: 13.56, perf: 15.02, last: 16.10 };
   const LEAD = .45;
   const SX = 660, WX = 960, CX = [190, 300, 410];
-  const RL = [1380, 1560], RW = ['beanie', 'bucket'], GX0 = 1740;
-  const NOT = [T.no - .3, T.no - .05, T.no + .2], LV = [T.no + .75, T.no + 1.3, T.no + 1.85];   // NO one by one, then leave one by one (prospect, red 1, red 2)
+  const RL = [1560, 1740], RW = ['beanie', 'bucket'], GX0 = 1380;
+  const WIN = T.thapp - 1.75;   // wrong leads start walking in at a normal pace so they are in place on "Thappaana leads"
+  const NOT = [T.no - .3, T.no - .05, T.no + .2], LV = [T.no + .95, T.no + 1.35, T.no + 1.75];   // far red, near red, first prospect   // NO one by one, then leave one by one (prospect, red 1, red 2)
   const END = Math.max(C[3], CONFIG.duration);
   const TH = T.frus, LAND = [SX + 96, GY - 16];              // phone throw
   
@@ -502,31 +503,31 @@ function buildScenes() {
           waves(g, sr.handF[0] + 34, sr.handF[1] - 10, 1, t, clamp(ph) * (1 - prog(t, T.motiv2, T.vEnd)));
           // first prospect: jumps in, takes the call, walks here and there; says NO first and leaves first
           const j2 = jumpIn(t, .18);
-          const pw = walker([[1.5, 1220], [2.6, 1340, E.inOut], [3.4, 1340], [4.6, 1170, E.inOut], [5.4, 1170], [6.3, 1220, E.inOut], [LV[0], 1220], [LV[0] + 1.0, 2100, E.inOut]], t, S, POSES.phone, -1);
-          const no0 = E.inOut(prog(t, NOT[0], NOT[0] + .3)), a0p = 1 - prog(t, LV[0] + .55, LV[0] + 1.0);
+          const pw = walker([[1.5, 1220], [2.6, 1340, E.inOut], [3.4, 1340], [4.6, 1170, E.inOut], [5.4, 1170], [6.3, 1220, E.inOut], [LV[2], 1220], [LV[2] + 2.0, 1990]], t, S, POSES.phone, -1);
+          const no0 = E.inOut(prog(t, NOT[0], NOT[0] + .3)), a0p = 1 - prog(t, LV[2] + 1.6, LV[2] + 2.0);
           let pp = poseMix(POSES.stand, POSES.cheer, j2.air * .8); if (t >= T.when - .35) pp = poseMix(pp, Object.assign({}, pw.pose, { af: POSES.phone.af }), clamp(ph));
-          pp = poseMix(pp, POSES.cross, no0 * (1 - prog(t, LV[0] - .15, LV[0] + .15)));
+          pp = poseMix(pp, POSES.cross, no0 * (1 - prog(t, LV[2] - .15, LV[2] + .15)));
           if (a0p > 0) { const pr = person(g, { x: pw.x, y: j2.y, s: S, pose: Object.assign({}, idle(pp, t, 3), { bob: (pp.bob || 0) - j2.bob }), facing: pw.facing, seed: 3, wear: 'cap', expr: t > NOT[0] ? 'angry' : 'neutral', alpha: a0p });
             phone(g, pr.handF[0], pr.handF[1], S, PAL.ink, clamp(ph) * (1 - no0) * a0p, -.35);
             waves(g, pr.handF[0] - 34, pr.handF[1] - 10, -1, t + .3, clamp(ph) * (1 - prog(t, T.thapp - LEAD, T.thapp)));
-            speechBubble(g, 'NO', 1220, 440, 1220, 540, prog(t, NOT[0], NOT[0] + .3) * (1 - prog(t, LV[0] - .25, LV[0] + .05)), { size: 34 }); }
+            speechBubble(g, 'NO', 1196, 424, 1210, 540, prog(t, NOT[0], NOT[0] + .3) * (1 - prog(t, LV[2] - .25, LV[2] + .05)), { size: 34 }); }
           // two wrong leads (red): in place on "Thappaana leads"; each says NO, then leaves, one by one
           RL.forEach((x, i) => {
-            const a0 = T.thapp - LEAD + i * .12, nt = NOT[i + 1], lv = LV[i + 1], lw = walker([[a0, 2060 + i * 60], [a0 + .8, x, E.out], [lv, x], [lv + .95, 2200, E.inOut]], t, S, POSES.phone, -1);
-            const al = 1 - prog(t, lv + .5, lv + .95); if (t < a0 || al <= 0) return; const n = E.inOut(prog(t, nt, nt + .3));
+            const a0 = WIN + .35 + i * .3, wd = (1990 - x) / 310, nt = NOT[i + 1], lv = LV[1 - i], lw = walker([[a0, 1990], [a0 + wd, x], [lv, x], [lv + wd, 1990]], t, S, POSES.phone, -1);
+            const al = 1 - prog(t, lv + wd - .4, lv + wd); if (t < a0 || al <= 0) return; const n = E.inOut(prog(t, nt, nt + .3));
             const lp = poseMix(Object.assign({}, lw.pose, { af: POSES.phone.af }), POSES.cross, n * (1 - prog(t, lv - .15, lv + .15)));
             const r = person(g, { x: lw.x, y: GY, s: S, pose: idle(lp, t, 5 + i), facing: lw.facing, seed: 5 + i, wear: RW[i], color: PAL.red, expr: n > .5 ? 'angry' : 'neutral', alpha: al });
             phone(g, r.handF[0], r.handF[1], S, PAL.red, (1 - n) * al, -.35);
             speechBubble(g, 'NO', x, 440 - ((i + 1) % 2) * 44, x, 540, prog(t, nt, nt + .3) * (1 - prog(t, lv - .25, lv + .05)), { size: 34 });
           });
           // the last prospect (black): comes in third, stays and waits on the line; ticked on "nalla leads"; ends up disappointed
-          const g0 = T.thapp - LEAD + .24, gw = walker([[g0, 2180], [g0 + .8, GX0, E.out], [T.frus + .6, GX0], [T.nalla - .1, 1300, E.inOut]], t, S, POSES.phone, -1);
+          const g0 = WIN, g1 = g0 + (1990 - GX0) / 310, gw = walker([[g0, 1990], [g1, GX0], [T.frus + .15, GX0], [T.nalla - .05, 1300, E.inOut]], t, S, POSES.phone, -1);
           if (t >= g0) { const dis = E.inOut(prog(t, T.perf - .1, T.perf + .5)), look = t > TH && t < TH + .9 ? 1 : 0;
             const gp = poseMix(Object.assign({}, gw.pose, { af: POSES.phone.af }), Object.assign({}, POSES.slump, { lean: 8, head: 22 }), dis);
             const r = person(g, { x: gw.x, y: GY, s: S, pose: idle(gp, t, 9), facing: gw.facing, seed: 9, wear: 'specs', expr: dis > .3 ? 'sad' : look ? 'surprised' : 'neutral' });
             phone(g, r.handF[0], r.handF[1], S, PAL.ink, 1, lerp(-.35, .2, dis));
-            waves(g, r.handF[0] - 34, r.handF[1] - 10, -1, t, prog(t, g0 + .8, g0 + 1.1) * (1 - prog(t, TH, TH + .3)));
-            fadeAlpha(g, 1 - prog(t, T.perf + .2, T.perf + .7) * .7, () => badge(g, 1300, 440, prog(t, T.nalla - .25, T.nalla + .15), 'tick', PAL.red, PAL.cream, 34)); }
+            waves(g, r.handF[0] - 34, r.handF[1] - 10, -1, t, prog(t, g1, g1 + .3) * (1 - prog(t, TH, TH + .3)));
+            tag(g, 'READY TO PAY', gw.x, 486, prog(t, g1 + .1, g1 + .45), { size: 28, bg: t >= T.nalla - .2 ? PAL.red : PAL.ink }); }
         });
         headlineWords(g, t, ['WHY', 'PACT'], [.35, .5], 140, 230, { size: 88, red: [1] });
       } },
@@ -543,7 +544,7 @@ function buildScenes() {
   SFX_CUES = [
     { t: .05, type: 'whoosh' }, { t: .67, type: 'thud' }, { t: .8, type: 'thud' }, { t: T.when - .1, type: 'click' },
     { t: T.sales - LEAD, type: 'draw' }, { t: T.energy, type: 'pop' }, { t: T.time, type: 'pop' }, { t: T.adhe - .1, type: 'draw' }, { t: T.motiv1 + .1, type: 'pop' },
-    { t: T.thapp - LEAD, type: 'whoosh' }, ...NOT.map(x => ({ t: x + .2, type: 'pop' })), { t: T.adi, type: 'thud' },
+    { t: WIN + .2, type: 'whoosh' }, ...NOT.map(x => ({ t: x + .2, type: 'pop' })), { t: T.adi, type: 'thud' },
     { t: TH - .05, type: 'whoosh' }, { t: TH + .24, type: 'thud' }, { t: TH + .26, type: 'click' }, { t: T.nalla - .1, type: 'chime' }, { t: T.perf, type: 'click' },
   ];
   MUSIC.accents = [];
