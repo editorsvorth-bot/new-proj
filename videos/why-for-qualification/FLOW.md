@@ -30,3 +30,11 @@ Context from Module 7 cue 6: the prospect doesn't know whether they need it.
   first prospect fails fast (X, hangs up), next passes (tick).
 - Scene 3: iris out of the checklist; checklist fills the frame, red outline on "framework", P A C T stamp into the boxes; 1 s silent hold.
 - Common animation rules taken from the flat-explainer skill: one focus per beat, dim finished parts, appear big then settle, clear final state.
+
+## v3 (2026-12-17): the clip is Module 7 cues 13-16, not 7-8 (found from the user's board comments)
+SRT redrafted: 0-5.1 cue 13 (energy, time, motivation) / 5.1-9.15 cue 14 (thappaana leads, "no", motivation adi vaangum) /
+9.15-14.1 cue 15 (frustrate, can't perform with nalla leads) / 14.1-16.176 cue 16 (rejection there too). Last two are a guess by length.
+User's design (boards 1-2 comments): figures jump up from below and land on the line; small zoom out from the start; no clock;
+a wall between SALES and prospect; prospect walks about on the phone; phones on "when we are doing"; fixed title WHY PACT (user's
+own wording); E T M volume columns on "sales", E/T blink on "energy and time", M appears on "adhe alavukku motivation";
+2-3 red prospects walk in on "thappaana leads"; M drains on "motivation adi vaangum". 0:09-0:16 is my draft in the same style.
