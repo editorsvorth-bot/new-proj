@@ -1,14 +1,13 @@
 # Why For Qualification: status
-Current stage: 4/8 · Storyboard approval (waiting for user)          Review page: https://claude.ai/artifact/4UUicA5THCn1HroJguqyaQ (slug 1c219445-f05d-499b-9371-515d9eaaf7d1, db collection reviews)          Last MP4: -
+Current stage: 8/8 · Deliver (waiting for user)          Review page: https://claude.ai/artifact/4UUicA5THCn1HroJguqyaQ          Last MP4: videos/why-for-qualification/why-for-qualification.mp4
 | Stage | State | Made | Checks |
 |---|---|---|---|
-| 0 Intake | done | why-for-qualification.srt (drafted from Module 7 cues 7-8, user approved), voiceover mp3 | voice 16.176 s = SRT end (35 ms MP3 padding); music bed found -> engine music off |
-| 1 Understand | done | FLOW.md | every string traced to a cue |
-| 2 Design | done | FLOW.md (design) | one meaning per colour; one scale s .9 |
-| 3 Build storyboard | done | scenes.js, why-for-qualification.html, 8 boards | timing PASS (3/3 scenes open+end on cue); frame audit PASS (1 single-frame pop-in); visual sheets checked |
-| 4 Approval | waiting for user | v1 rejected (not relatable) -> v2 phone call: clock to 40 min, battery, quick checklist check, PACT on the checklist, 1 s end hold | timing PASS (last scene ends at voice + 1 s hold), text audit PASS |
-| 4b Approval round 1 | waiting for user | v3: SRT switched to Module 7 cues 13-16; boards rebuilt from user's comments on boards 1-2 (7 boards) | timing PASS, text audit PASS (1 single-frame pop-in) |
-| 5 Animate | not started | | |
-| 6 Gates | not started | | |
-| 7 Render | not started | | |
-| 8 Deliver | not started | | |
+| 0 Intake | done | mp3, srt | voice 16.176 vs SRT 16.176 PASS; music bed -> music off |
+| 1 Understand | done | FLOW.md | words from Module 7 cues 13-15 |
+| 2 Design | done | FLOW.md | SALES / wall / prospects; red = wrong leads |
+| 3 Build storyboard | done | scenes.js | timing, frame audit pass |
+| 4 Approval | done | 9 rounds, approved 17 Dec ("now it looks nice") | all comments fixed |
+| 5 Animate + polish | done | approved motion kept | - |
+| 6 Gates | done | - | timing errors 0; frame audit only 1-frame pop-ins; still max 0 s; smooth 0 jumps / 485 frames |
+| 7 Audio + render | done | why-for-qualification.mp4 3.2 MB | 1920x1080 30 fps; offset 0 ms, corr 0.983 IN SYNC |
+| 8 Deliver | waiting for user | SCORES.md | wow 7.5 / understanding 8.5 |
