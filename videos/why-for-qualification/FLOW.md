@@ -38,3 +38,11 @@ User's design (boards 1-2 comments): figures jump up from below and land on the 
 a wall between SALES and prospect; prospect walks about on the phone; phones on "when we are doing"; fixed title WHY PACT (user's
 own wording); E T M volume columns on "sales", E/T blink on "energy and time", M appears on "adhe alavukku motivation";
 2-3 red prospects walk in on "thappaana leads"; M drains on "motivation adi vaangum". 0:09-0:16 is my draft in the same style.
+
+## v4 (2026-12-17): exact word times + round 2
+- Word times now come from the forced aligner on the user's Mac (Desktop/AUDIO/WHY FOR QUALIFICATION/words.json, 46 words, copied to words.txt).
+  The clip is Module 7 cues 13-15 only (ends "...perform panna mudiyaama pogum"); the "rejection" line is NOT in the clip (removed).
+- SRT: 0-6.76 / 6.76-11.76 / 11.76-16.176. Visuals start ~0.45 s early so they are on screen on the word.
+- Round 1 comments (boards 1, 2): jump-in, zoom out, wall, walking prospect, phones on "when we are doing", WHY PACT title, E/T/M columns,
+  red wrong leads on "thappaana leads", M drains on "motivation ... adi vaangum". Round 2 (board 4): throw the phone down on "frustrate".
+- Old comments deleted from the review store after fixing (user's rule).
