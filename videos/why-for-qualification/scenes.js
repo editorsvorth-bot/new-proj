@@ -96,6 +96,7 @@ function buildScenes() {
           const sr = salesman(g, { x: SX, y: j.y, s: S, pose: Object.assign({}, idle(sp, t, 1), { bob: -j.bob }), facing: 1, seed: 1, expr });
           briefcase(g, SX + 190, GY, .9, prog(t, .7, 1.0));
           tag(g, 'SALES', SX, 928, prog(t, .75, 1.1), { size: 26 });
+          tag(g, 'PROSPECT', 1440, 928, prog(t, .85, 1.2), { size: 26 });   // side label for the prospect side, like SALES
           if (t < TH) { phone(g, sr.handF[0], sr.handF[1], S, PAL.ink, clamp(ph), .35); }
           else { // thrown: fast arc down, one small bounce, lies on the ground
             const fl = prog(t, TH, TH + .24), bo = prog(t, TH + .24, TH + .56), q = fl * fl;
@@ -116,7 +117,7 @@ function buildScenes() {
           if (a0p > 0) { const pr = person(g, { x: pw.x, y: j2.y, s: S, pose: Object.assign({}, idle(pp, t, 3), { bob: (pp.bob || 0) - j2.bob }), facing: pw.facing, seed: 3, wear: 'cap', expr: t > NOT[0] ? 'angry' : 'neutral', alpha: a0p });
             phone(g, pr.handF[0], pr.handF[1], S, PAL.ink, clamp(ph) * (1 - no0) * a0p, -.35);
             waves(g, pr.handF[0] - 34, pr.handF[1] - 10, -1, t + .3, clamp(ph) * (1 - prog(t, T.thapp - LEAD, T.thapp)));
-            speechBubble(g, 'NO', 1196, 424, 1210, 540, prog(t, NOT[0], NOT[0] + .3) * (1 - prog(t, LV[2] - .25, LV[2] + .05)), { size: 34 }); }
+            speechBubble(g, 'NO', 1196, 424, 1210, 540, prog(t, NOT[0], NOT[0] + .3) * (1 - prog(t, NOT[2] - .3, NOT[2])), { size: 34 }); }
           // two wrong leads (red): in place on "Thappaana leads"; each says NO, then leaves, one by one
           RL.forEach((x, i) => {
             const a0 = WIN + .35 + i * .3, wd = (1990 - x) / 310, nt = NOT[i + 1], lv = LV[1 - i], lw = walker([[a0, 1990], [a0 + wd, x], [lv, x], [lv + wd, 1990]], t, S, POSES.phone, -1);
@@ -135,7 +136,7 @@ function buildScenes() {
             waves(g, r.handF[0] - 34, r.handF[1] - 10, -1, t, prog(t, g1, g1 + .3) * (1 - prog(t, TH, TH + .3)));
             tag(g, 'READY TO PAY', gw.x, 486, prog(t, g1 + .1, g1 + .45), { size: 28, bg: t >= T.nalla - .2 ? PAL.red : PAL.ink }); }
         });
-        headlineWords(g, t, ['WHY', 'PACT'], [.35, .5], 140, 230, { size: 88, red: [1] });
+        headlineWords(g, t, ['WHY', 'PACT?'], [.35, .5], 960, 230, { size: 88, red: [1], align: 'center' });
       } },
   ];
   STORYBOARD = [

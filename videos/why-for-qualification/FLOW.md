@@ -67,3 +67,9 @@ own wording); E T M volume columns on "sales", E/T blink on "energy and time", M
 ## v8 (round 6, board 4)
 - User rejected v7 (black prospect entering alone at the end). Back to: three newcomers walk in together, the black one third and last in the line (x1680, reds 1390/1540), walking in 6.0-6.8 s; he stays, READY TO PAY from 6.9 s, turns red on "nalla leads". Others pass behind him on the way out.
 - Checks: timing_check errors []; frame_audit only small NO pop-in frames.
+
+## v9 (user message, title + label)
+- Title centred at x960: "WHY PACT?" (PACT? red).
+- PROSPECT tag at x1440, y928 under the prospect side (same style as SALES), from 0.85 s.
+- First NO fades as the third NO appears, to keep <=12 words on screen.
+- Checks: timing_check errors []; frame_audit (0.1 s) only one-frame small pop-ins.
