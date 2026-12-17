@@ -63,3 +63,7 @@ own wording); E T M volume columns on "sales", E/T blink on "energy and time", M
 ## v7 (round 5, board 3)
 - Black prospect now comes in LAST, once everyone has left: walks in 11.56-13.46 s, READY TO PAY (red) on "nalla leads". Reds at 1400/1580; leave 9.51 / 9.86 / 10.21 s, all gone by 12.2 s.
 - Checks: timing_check errors []; frame_audit only small pop-in frames.
+
+## v8 (round 6, board 4)
+- User rejected v7 (black prospect entering alone at the end). Back to: three newcomers walk in together, the black one third and last in the line (x1680, reds 1390/1540), walking in 6.0-6.8 s; he stays, READY TO PAY from 6.9 s, turns red on "nalla leads". Others pass behind him on the way out.
+- Checks: timing_check errors []; frame_audit only small NO pop-in frames.

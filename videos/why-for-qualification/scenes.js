@@ -51,7 +51,7 @@ function buildScenes() {
     motiv2: 9.84, bayan: 10.70, adi: 11.34, vaangum: 11.48, vEnd: 11.76, frus: 11.98, nalla: 13.56, perf: 15.02, last: 16.10 };
   const LEAD = .45;
   const SX = 660, WX = 960, CX = [190, 300, 410];
-  const RL = [1400, 1580], RW = ['beanie', 'bucket'], GX0 = 1300;
+  const RL = [1390, 1540], RW = ['beanie', 'bucket'], GX0 = 1680;
   const WIN = T.thapp - 1.75;   // wrong leads start walking in at a normal pace so they are in place on "Thappaana leads"
   const NOT = [T.no - .3, T.no - .05, T.no + .2], LV = [T.no + .75, T.no + 1.1, T.no + 1.45];   // far red, near red, first prospect   // NO one by one, then leave one by one (prospect, red 1, red 2)
   const END = Math.max(C[3], CONFIG.duration);
@@ -127,13 +127,13 @@ function buildScenes() {
             speechBubble(g, 'NO', x, 440 - ((i + 1) % 2) * 44, x, 540, prog(t, nt, nt + .3) * (1 - prog(t, lv - .25, lv + .05)), { size: 34 });
           });
           // the last prospect (black): comes in third, stays and waits on the line; ticked on "nalla leads"; ends up disappointed
-          const g0 = T.nalla - 2.0, g1 = T.nalla - .1, gw = walker([[g0, 1990], [g1, GX0]], t, S, POSES.phone, -1);   // comes in last, once everyone has left
-          if (t >= g0) { const dis = E.inOut(prog(t, T.perf - .1, T.perf + .5)), look = 0;
+          const g0 = WIN + .95, g1 = g0 + (1990 - GX0) / 310, gw = walker([[g0, 1990], [g1, GX0], [T.frus + .15, GX0], [T.nalla - .05, 1300, E.inOut]], t, S, POSES.phone, -1);   // third to walk in, last in the line; stays
+          if (t >= g0) { const dis = E.inOut(prog(t, T.perf - .1, T.perf + .5)), look = t > TH && t < TH + .9 ? 1 : 0;
             const gp = poseMix(Object.assign({}, gw.pose, { af: POSES.phone.af }), Object.assign({}, POSES.slump, { lean: 8, head: 22 }), dis);
             const r = person(g, { x: gw.x, y: GY, s: S, pose: idle(gp, t, 9), facing: gw.facing, seed: 9, wear: 'specs', expr: dis > .3 ? 'sad' : look ? 'surprised' : 'neutral' });
             phone(g, r.handF[0], r.handF[1], S, PAL.ink, 1, lerp(-.35, .2, dis));
-            waves(g, r.handF[0] - 34, r.handF[1] - 10, -1, t, prog(t, g1, g1 + .3) * (1 - prog(t, T.perf, T.perf + .3)));
-            tag(g, 'READY TO PAY', gw.x, 486, prog(t, g1 - .25, g1 + .1), { size: 28, bg: PAL.red }); }
+            waves(g, r.handF[0] - 34, r.handF[1] - 10, -1, t, prog(t, g1, g1 + .3) * (1 - prog(t, TH, TH + .3)));
+            tag(g, 'READY TO PAY', gw.x, 486, prog(t, g1 + .1, g1 + .45), { size: 28, bg: t >= T.nalla - .2 ? PAL.red : PAL.ink }); }
         });
         headlineWords(g, t, ['WHY', 'PACT'], [.35, .5], 140, 230, { size: 88, red: [1] });
       } },
