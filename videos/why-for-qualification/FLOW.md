@@ -73,3 +73,7 @@ own wording); E T M volume columns on "sales", E/T blink on "energy and time", M
 - PROSPECT tag at x1440, y928 under the prospect side (same style as SALES), from 0.85 s.
 - First NO fades as the third NO appears, to keep <=12 words on screen.
 - Checks: timing_check errors []; frame_audit (0.1 s) only one-frame small pop-ins.
+
+## v10 / MP4 v2 (after delivery)
+- First prospect cross-fades ink -> red from 4.7 to 6.5 s (mid-call), fully red as the wrong leads walk in. Phone turns red with him.
+- Gates all pass again; IN SYNC 0 ms, 0.983. Scores 7.5 / 8.7.

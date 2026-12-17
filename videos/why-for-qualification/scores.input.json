@@ -1,12 +1,34 @@
-{"label": "v1 MP4 (storyboard v9)",
+{
+ "label": "v2 MP4 (first prospect turns red)",
  "mute_test": [
-  {"question": "Who are the two sides?", "answerable_from_frames": true},
-  {"question": "What do E, T and M stand for?", "answerable_from_frames": false},
-  {"question": "What happens when the wrong leads say NO?", "answerable_from_frames": true},
-  {"question": "How does the salesperson feel after the NOs?", "answerable_from_frames": true},
-  {"question": "Why does the good prospect end up disappointed?", "answerable_from_frames": true}
+  {
+   "question": "Who are the two sides?",
+   "answerable_from_frames": true
+  },
+  {
+   "question": "What do E, T and M stand for?",
+   "answerable_from_frames": false
+  },
+  {
+   "question": "What happens when the wrong leads say NO?",
+   "answerable_from_frames": true
+  },
+  {
+   "question": "How does the salesperson feel after the NOs?",
+   "answerable_from_frames": true
+  },
+  {
+   "question": "Why does the good prospect end up disappointed?",
+   "answerable_from_frames": true
+  }
  ],
  "scenes": [
-  {"id": "why", "scene": "why", "wow": 7.5, "understanding": 8.5,
-   "why": "Wow: one fixed set for 16 s, only the phone break is a big moment, camera barely moves. Understanding: E/T/M letters only, a muted viewer can't tell Energy/Time/Motivation; the link between the drained M column and the failed good lead is implied, not shown."}
- ]}
+  {
+   "id": "why",
+   "scene": "why",
+   "wow": 7.5,
+   "understanding": 8.7,
+   "why": "Wow: one fixed set for 16 s, only the phone break is a big moment, camera barely moves. Understanding: better, the first prospect now turns red with the other wrong leads, so all three NOs read as one group; still E/T/M letters only, a muted viewer can't tell Energy/Time/Motivation."
+  }
+ ]
+}

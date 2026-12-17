@@ -508,8 +508,11 @@ function buildScenes() {
           const no0 = E.inOut(prog(t, NOT[0], NOT[0] + .3)), a0p = 1 - prog(t, LV[2] + 1.6, LV[2] + 2.0);
           let pp = poseMix(POSES.stand, POSES.cheer, j2.air * .8); if (t >= T.when - .35) pp = poseMix(pp, Object.assign({}, pw.pose, { af: POSES.phone.af }), clamp(ph));
           pp = poseMix(pp, POSES.cross, no0 * (1 - prog(t, LV[2] - .15, LV[2] + .15)));
-          if (a0p > 0) { const pr = person(g, { x: pw.x, y: j2.y, s: S, pose: Object.assign({}, idle(pp, t, 3), { bob: (pp.bob || 0) - j2.bob }), facing: pw.facing, seed: 3, wear: 'cap', expr: t > NOT[0] ? 'angry' : 'neutral', alpha: a0p });
-            phone(g, pr.handF[0], pr.handF[1], S, PAL.ink, clamp(ph) * (1 - no0) * a0p, -.35);
+          if (a0p > 0) { const rp = E.inOut(prog(t, WIN - .3, WIN + 1.5));   // turns red mid-call, fully red as the other prospects walk in
+            const po = { x: pw.x, y: j2.y, s: S, pose: Object.assign({}, idle(pp, t, 3), { bob: (pp.bob || 0) - j2.bob }), facing: pw.facing, seed: 3, wear: 'cap', expr: t > NOT[0] ? 'angry' : 'neutral' };
+            let pr = rp < 1 ? person(g, Object.assign({}, po, { alpha: a0p })) : null;
+            if (rp > 0) pr = person(g, Object.assign({}, po, { color: PAL.red, alpha: a0p * rp }));
+            phone(g, pr.handF[0], pr.handF[1], S, rp > .5 ? PAL.red : PAL.ink, clamp(ph) * (1 - no0) * a0p, -.35);
             waves(g, pr.handF[0] - 34, pr.handF[1] - 10, -1, t + .3, clamp(ph) * (1 - prog(t, T.thapp - LEAD, T.thapp)));
             speechBubble(g, 'NO', 1196, 424, 1210, 540, prog(t, NOT[0], NOT[0] + .3) * (1 - prog(t, NOT[2] - .3, NOT[2])), { size: 34 }); }
           // two wrong leads (red): in place on "Thappaana leads"; each says NO, then leaves, one by one
