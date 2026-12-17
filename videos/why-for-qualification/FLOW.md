@@ -59,3 +59,7 @@ own wording); E T M volume columns on "sales", E/T blink on "energy and time", M
 - Order on the line: first prospect 1220, black prospect 1380, red 1560, red 1740, so the reds leave without crossing anyone. Leave order: far red 9.7, near red 10.1, first prospect 10.5.
 - READY TO PAY tag above the black prospect from 7.1 s; turns red on "nalla leads" (replaces the tick).
 - Checks: timing_check errors []; frame_audit only small NO bubbles while popping.
+
+## v7 (round 5, board 3)
+- Black prospect now comes in LAST, once everyone has left: walks in 11.56-13.46 s, READY TO PAY (red) on "nalla leads". Reds at 1400/1580; leave 9.51 / 9.86 / 10.21 s, all gone by 12.2 s.
+- Checks: timing_check errors []; frame_audit only small pop-in frames.
