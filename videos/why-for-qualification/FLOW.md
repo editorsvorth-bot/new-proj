@@ -46,3 +46,10 @@ own wording); E T M volume columns on "sales", E/T blink on "energy and time", M
 - Round 1 comments (boards 1, 2): jump-in, zoom out, wall, walking prospect, phones on "when we are doing", WHY PACT title, E/T/M columns,
   red wrong leads on "thappaana leads", M drains on "motivation ... adi vaangum". Round 2 (board 4): throw the phone down on "frustrate".
 - Old comments deleted from the review store after fixing (user's rule).
+
+## v5 (round 3, board 2 comment)
+- Two red wrong leads (was three) + a third newcomer in black (specs) who walks in with them and stays.
+- NO one by one: first prospect 8.46 s, red 1 8.71 s, red 2 8.96 s; they leave one by one from 9.51 / 10.06 / 10.61 s.
+- Phone thrown on "frustrate" (11.98 s) now breaks in two with chips.
+- Black prospect waits on the line, walks to x1300 by 13.56 s (tick on "nalla leads"), sad face + lowered phone from 15.0 s.
+- Checks: timing_check errors []; frame_audit 1 small group (NO bubble 18 px while popping, 8.5-9 s).
