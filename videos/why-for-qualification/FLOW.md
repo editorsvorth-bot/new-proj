@@ -1,0 +1,32 @@
+# Why For Qualification: flow (Stage 1)
+
+Source: Module 7 SRT cues 7-8 ("Adha full-a pesi 40 minutes..." / "...framework peru dhaan PACT"), re-timed to this 16.176 s
+voiceover by its audio pauses (3.8, 6.9, 9.1, 12.1 s). The user chose this draft SRT (no exact SRT exists for this cut).
+Context from Module 7 cue 6: the prospect doesn't know whether they need it.
+
+| Cue | Time | Excerpt | Meaning | On-screen words (source) |
+|---|---|---|---|---|
+| 1 | 0.00-3.85 | Adha full-a pesi 40 minutes-ukku apparam kandupudichu, | Only after talking for a full 40 minutes do we find out (they don't need it). | TALK 40 MINUTES (pesi, 40 minutes) · ONLY THEN YOU FIND OUT (apparam kandupudichu) |
+| 2 | 3.85-6.92 | namma energy and time-a waste pannaama, | ...that wastes our energy and time; we don't want that. | DON'T WASTE (waste pannaama) · ENERGY (energy) · TIME (time) |
+| 3 | 6.92-9.15 | munnaadiye kandupudikkiradhukkaaga dhaan | So we find it out early, up front... | FIND OUT EARLY (kandupudikka, munnaadiye) |
+| 4 | 9.15-12.15 | qualification-nu oru stage irukku. | ...there is a stage called qualification. | QUALIFICATION STAGE (qualification, stage) |
+| 5 | 12.15-16.176 | And adhukku namma use panra framework peru dhaan PACT. | The framework we use for it is called PACT. | OUR FRAMEWORK (namma use panra framework) · P A C T (PACT) |
+
+## Design (Stage 2)
+- **Spine:** the call-time track along the bottom (y 1000) with a small clock riding it. Scene 1: it runs the full 40 minutes,
+  then goes gray (time wasted). Scene 2: the clock stops early at the gate. Scene 3: the gate becomes the framework.
+- **Cast (one scale s .9):** SALES = ink figure, red tie that sways, briefcase, SALES tag. Prospect = neutral ink, cap; when
+  we "find out" they cross their arms and turn away. Scene 2 queue: two prospects (cap, beanie), neutral until the stage is named.
+- **Props:** clock on the track (time), battery over the salesman (energy) that drains red to gray, a gate on the ground
+  (the qualification stage) that stamps X / tick, the gate's frame split into 4 slots (framework) that receive P, A, C, T tiles.
+- **Red = now:** the clock and track (cue 1), WASTE + battery (cue 2), EARLY + stopped clock (cue 3), the gate (cue 4), PACT (cue 5).
+- **Transitions:** wipe 1.0 s into scene 2 (cause -> fix), iris 0.7 s out of the gate into scene 3 (the framework grows out of it).
+- **No arrows:** the clock rides the track; prospects are stamped at the gate; tiles drop into slots.
+
+## v2 design (2026-12-17, after "not relatable"; user chose Phone call)
+- Scene 1: SALES and prospect on a phone call (split by a dashed line), wall clock runs to 40 min; prospect shakes head, hangs up (X);
+  SALES slumps, phone battery drains (ENERGY), clock's 40 min turns gray (TIME).
+- Scene 2: new call, clock stops at ~5 min; a checklist appears big then settles by SALES; on "qualification" its clip turns red;
+  first prospect fails fast (X, hangs up), next passes (tick).
+- Scene 3: iris out of the checklist; checklist fills the frame, red outline on "framework", P A C T stamp into the boxes; 1 s silent hold.
+- Common animation rules taken from the flat-explainer skill: one focus per beat, dim finished parts, appear big then settle, clear final state.
